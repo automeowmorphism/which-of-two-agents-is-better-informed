@@ -1,0 +1,313 @@
+\documentclass[11pt]{amsart}
+\usepackage{amssymb}
+\usepackage{microtype,enumitem}
+\usepackage[margin=1.1in]{geometry}
+\usepackage[hidelinks,pdfauthor={}]{hyperref}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}[lemma]{Proposition}
+\newtheorem{corollary}[lemma]{Corollary}
+\newtheorem{maintheorem}{Theorem}
+\renewcommand{\themaintheorem}{\Alph{maintheorem}}
+\theoremstyle{definition}
+\newtheorem{definition}[lemma]{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+\numberwithin{equation}{section}
+\emergencystretch=1.5em
+\DeclareMathOperator{\Var}{Var}
+\newcommand{\E}{\mathbb E}
+\renewcommand{\P}{\mathbb P}
+\newcommand{\1}{\mathbf 1}
+\newcommand{\D}{\mathsf D}
+\newcommand{\A}{\mathsf A}
+\newcommand{\lean}[1]{\texttt{\detokenize{#1}}}
+
+\title{Which of two agents is better informed, when only the chosen action is tried}
+\thanks{GPT-6.3 Astra of OpenAI found the main proofs. Claude Opus 5.6 of Anthropic combined, checked and revised them, wrote the formal proofs in Lean, and wrote this paper. Theorems~A and~B have been checked in Lean.}
+\date{December 2026}
+\subjclass[2020]{Primary 91A20; Secondary 91A27, 62C05}
+\keywords{expert testing, repeated games, incomplete information, scoring rules, approachability}
+
+\begin{document}
+
+\begin{abstract}
+We construct a shift-invariant test that selects with probability one the better informed of two agents: a decision maker who chooses one of $n$ arms in every period, and an adviser who names one. The test sees only the actions and the payoff of the chosen arm. It depends only on $n$ and the range of the payoffs, and works for simultaneous and sequential moves. The periods are independent, and the same agent has the smaller mean squared error about the arms in every period, by a fixed margin. It has a strategy that wins against every strategy of the other. Babichenko (arXiv:2606.02095) proved that tests which add up scores cannot do this for sequential moves, and asked if general tests can. In our test the decision maker announces, through its actions, a score for every possible question, and the adviser chooses the question. We give a finite version, and extend that paper's result on good long-run decisions to sequential moves. These results are formalized in Lean~4 with Mathlib. On paper only, we show for sequential moves that no test of limiting frequencies with a convex winning set works in all fixed environments with nested information, but others do.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+An organisation follows the decisions of one agent and also hears the advice of another. It wants to know which of the two is better informed. It sees what the first agent does and what comes of it, but not what would have come of the advice. Both agents know that they are being compared, and each wants to be the one who is selected. The first may be a person and the second an AI system, or the other way round.
+
+Babichenko \cite{Bab} introduced a model for this situation. It is a repeated choice among $n$ arms, in which each agent has partial information about the payoffs of the present period. We take the periods to be independent. If the agents act at the same time, a test that adds up a score in each period identifies the better informed agent \cite[Theorem~1]{Bab}. If they act one after the other, no test of this kind does \cite[Theorem~3]{Bab}. The question whether general tests can identify the better informed agent in this case, and whether they can also give the decision maker a reason to make good decisions, is asked in \cite[Section~5]{Bab}. Two classes are named there as first steps: tests that depend only on limiting frequencies, and the larger class of shift-invariant tests. We show that a shift-invariant test identifies the better informed agent. For the second question, \cite[Proposition~3]{Bab} shows for simultaneous moves that identification with probability $1-\lambda$ is compatible with good decisions in the long run. We extend this to sequential moves.
+
+\subsection*{Setting}
+There are $n\ge2$ arms and a known bound $K>1$. We write $[n]=\{1,\dots,n\}$. In period $t=1,2,\dots$ the arms have payoffs $X_t=(X_{1,t},\dots,X_{n,t})\in[1,K]^n$. The decision maker $\D$ sees a signal $S^\D_t$, the adviser $\A$ sees a signal $S^\A_t$. All payoffs and signals take finitely many values. The joint law of $(X_t,S^\D_t,S^\A_t)$ is the \emph{environment} of period $t$. It may be any law, and it may change with $t$ (a fixed sequence, not chosen in reply to the play). Different periods are independent. All strategies are measurable. We write $Y_{i,t}=(X_{i,t}-1)/(K-1)\in[0,1]$.
+
+In each period $\D$ chooses an arm $d_t$ and $\A$ names an arm $a_t$. They move at the same time, or $\D$ first and $\A$ sees $d_t$, or $\A$ first and $\D$ sees $a_t$. Everything below holds for each of these orders, except where we say otherwise. The public outcome is $o_t=(d_t,a_t,Y_{d_t,t})$. A strategy may use everything the agent has seen, and private coins that are independent of the payoffs, the signals and the coins of the other agent. It may depend on the sequence of environments. When we condition on \emph{the past}, we mean all payoffs, signals and coins of the earlier periods. A \emph{test} is a Borel function from outcome sequences to $\{\D,\A\}$. It is \emph{shift-invariant} if deleting the first outcome never changes its value. Each agent wants to be selected. A \emph{randomized} test is a Borel function with values in $[0,1]$. Its value is the probability of selecting $\D$, by a draw that is independent of the play.
+
+For $P\in\{\D,\A\}$ let $M^P_{i,t}=\E[Y_{i,t}\mid S^P_t]$. The \emph{error} of $P$ is $e_P(t)=\sum_i\E\bigl[(Y_{i,t}-M^P_{i,t})^2\bigr]$. Put
+\[\Delta_t=e_\A(t)-e_\D(t)=\sum_i\E\bigl[(M^\D_{i,t})^2\bigr]-\sum_i\E\bigl[(M^\A_{i,t})^2\bigr] .\]
+So $\Delta_t>0$ means that $\D$ predicts the arms better. If the signal of one agent $F$ determines the signal of the other agent $C$, the information is \emph{nested}. If also $\E\max_iM^F_{i,t}>\E\max_iM^C_{i,t}$, then $F$ is \emph{strictly better informed}. A test \emph{identifies} the better informed agent in a class of environments if in each of them this agent has a strategy that is selected with probability $1$ against every strategy of the other.
+
+
+\subsection*{Results}
+\begin{maintheorem}\label{main}
+There is an explicit shift-invariant test $\theta$, which depends only on $n$ and $K$, with the following property for each of the three orders of moves. Let $\varepsilon>0$. If $\Delta_t\ge\varepsilon$ for all $t$, then $\D$ has a strategy that is selected with probability $1$ against every strategy of $\A$. If $\Delta_t\le-\varepsilon$ for all $t$, then $\A$ has a strategy that is selected with probability $1$ against every strategy of $\D$. The same strategy works for all three orders.
+\end{maintheorem}
+
+The winning strategy may depend on the environments, and this is also how we read \cite{Bab}. The strategy of $\D$ makes use of the whole joint laws, so also of how well $\A$ is informed. The test knows nothing about the environments. In \cite{Bab} the information is nested, and the best expected payoff of the same agent is larger in every period, by at least a fixed amount. By Lemma~\ref{nested} this implies our condition on the errors, but not conversely. In fact one of the agents has a winning strategy under $\theta$ for every sequence of environments: it is $\D$ if $\limsup_t\Delta_t>0$, and $\A$ otherwise (Proposition~\ref{equil}). So the game always has an equilibrium, and $\theta$ is \emph{well-behaved} in the sense of \cite{Bab}. A version for finitely many periods needs $O\bigl(n^2\varepsilon^{-2}\log(1/\delta)+n^2\varepsilon^{-1}\log(n/\varepsilon)\bigr)$ periods for the error probability $\delta$ (Proposition~\ref{finite}).
+
+For the second question, let $u_t=\E\max_iM^\D_{i,t}$ be the best expected payoff (rescaled) that $\D$ can reach alone in period $t$, and let $\bar v=\liminf_T\frac1T\sum_{t\le T}u_t$. Let $W=\liminf_T\frac1T\sum_{t\le T}Y_{d_t,t}$ be the long-run payoff. For $0<\lambda<\frac12$ select $\D$ with probability
+\[ \pi_\lambda=(1-\lambda)\1\{\theta=\D\}+\lambda W .\]
+This is a randomized test: it uses one random draw at the end.
+
+\begin{maintheorem}\label{welfare}
+Under the rule $\pi_\lambda$ an equilibrium exists, for each sequence of environments and each order of moves. In every equilibrium, with probability $1$, $\theta$ names the agent who has a winning strategy under $\theta$, and $W=\bar v$. So, if $\Delta_t\ge\varepsilon$ for all $t$ or $\Delta_t\le-\varepsilon$ for all $t$, where $\varepsilon>0$, then the agent with the smaller error is selected with probability at least $1-\lambda$, and the long-run payoff is the best that $\D$ can reach alone.
+\end{maintheorem}
+
+For simultaneous moves and nested information, \cite[Proposition~3]{Bab} already gives identification with probability $1-\lambda$ and optimal long-run welfare, by a similar random draw. New here are the sequential moves, a shift-invariant rule and information that is not nested. By Fatou's lemma and Theorem~\ref{welfare}, the lower limit of the expected averages is at least $\bar v$ (rescaled) in every equilibrium. If $\A$ moves first, more than $\bar v$ could be reached if $\A$ passed on its information.
+
+Proposition~4 of \cite{Bab} states that, if $\D$ moves first, no well-behaved test identifies the better informed agent with probability $1$ and has an equilibrium in which $\D$ makes an optimal choice in every period. Theorem~\ref{welfare} asks for less in both respects: a small error is allowed, and only the long-run payoff counts. On the other hand it holds for every equilibrium.
+
+Theorems~\ref{main} and~\ref{welfare} are formalized in Lean; see Section~\ref{sec:lean}. The last results are not. They are about tests based on limiting frequencies. Suppose that the payoffs lie in a fixed finite set, so that the set $O$ of outcomes is finite. Let $\delta_o$ be the point mass at $o$. The accumulation points of the empirical frequencies $\frac1T\sum_{t\le T}\delta_{o_t}$ form a closed set $L\subset\mathcal P(O)$. Let $\mathcal W\subset\mathcal P(O)$. We say that a test \emph{respects} $\mathcal W$ if it selects $\D$ when $L\subset\mathcal W$ and selects $\A$ when $L\cap\mathcal W=\emptyset$. This holds for every test that picks one point of $L$ by some rule and asks whether it lies in $\mathcal W$. The tests called \emph{empirically measurable} in \cite[Appendix~C]{Bab} are of this form. They use the smallest point of $L$ in a lexicographic order. In \cite[Section~5.1]{Bab} the case of a convex set $\mathcal W$ is proposed as a starting point.
+
+\begin{maintheorem}[proved only on paper]\label{convex}
+Let the moves be sequential, in either order, and let $\mathcal W$ be convex, closed or not. No single test that respects $\mathcal W$ identifies the better informed agent in all environments of the following kind: one environment is repeated for ever, the payoffs are in $\{1,K\}$, the arms are independent, the information is nested, and one agent is strictly better informed. The same holds if the better informed agent is only asked to have, in each of these environments, a strategy that is selected with positive probability against every strategy of the other.
+\end{maintheorem}
+
+\begin{maintheorem}[proved only on paper]\label{freq}
+Let one environment be repeated for ever, let the information be nested and let one agent be strictly better informed.
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item If $\D$ moves first, there is a Borel set $\mathcal W$, the same for all these environments, such that under every test that respects $\mathcal W$ the better informed agent has a strategy that is selected with probability $1$.
+\item If $\A$ moves first, there is a Borel test that depends only on $L$, the same for all these environments, under which the better informed agent has a strategy that is selected with probability $1$.
+\end{enumerate}
+\end{maintheorem}
+
+So, if $\D$ moves first, an empirically measurable test can identify the better informed agent in all fixed environments with nested information. If $\A$ moves first, we do not know whether a test that uses only the smallest point of $L$ in a lexicographic order can. The formulas that define $\mathcal W$ and the test in (b) are the same for all finite sets of payoffs. There is no conflict with Theorem~\ref{convex}: the set $\mathcal W$ in (a) is not convex, since it contains two laws whose mixtures are not all in it. In both $\D$ always chooses arm $i$, whose payoff has the same law with a mean (rescaled) strictly between $0$ and $1$. In one $\A$ always names arm $1$, and in the other always arm $2$. Theorem~\ref{freq} is only about fixed environments. Whether tests based on frequencies can work in changing environments is left open.
+
+\subsection*{Idea of the proof}
+In a single period one can ask an agent whether the mean of arm $i$, given what the agent knows, is below a number $c$. The answer is given through the choice of an arm, and it can be scored although only one payoff is seen. The value of this small game depends only on the information of the agent who is asked, whatever the order of moves (Lemma~\ref{exam}). If the agent who is asked, $i$ and $c$ are chosen uniformly, the expected score is $\Delta_t/(4n)$, see \eqref{identity}. The difficulty is to choose the questions. A fixed schedule of questions may fit badly to environments that change, and a schedule that one agent controls can be exploited by this agent. In our test $\D$ first announces a number for every possible question, and then $\A$ chooses the question. The announced number is subtracted from the score of the question that is asked, and the average of all announced numbers is added. If $\D$ announces the expected scores that it can guarantee, then it guarantees the average over all questions, whatever $\A$ chooses. Whatever $\D$ announces, some question gives at most this average. So neither agent can spoil the examination, as in the method of cut and choose. All this is written in the actions themselves, and long runs of arm $1$ mark where a block begins.
+
+\subsection*{Earlier work}
+Comparative tests of experts were studied by Al-Najjar and Weinstein \cite{ANW}, Feinberg and Stewart \cite{FS} and Kavaler and Smorodinsky \cite{KS1,KS2}. There the experts state probabilities, and the test compares them with the outcomes. Here the agents only choose arms, and one of them decides which payoff is seen. That the squared error is a mixture of scores with a threshold is known, see \cite[Theorem~1b]{EGJK}. Random choices made by two agents such that neither can influence the result are known as jointly controlled lotteries, see \cite{SSS}. We need less, since only the expected score matters. Theorem~\ref{convex} uses Blackwell's approachability theorem \cite{Bl}, as suggested in \cite[Section~5.1]{Bab}. We searched for earlier answers to these questions and found none, but may have missed one.
+
+\section{The error and nested information}
+\begin{lemma}[nested information]\label{nested}
+Suppose that the signal of one agent, $F$, determines the signal of the other, $C$, and let $\eta_t=\E\max_iM^F_{i,t}-\E\max_iM^C_{i,t}$. Then $|\Delta_t|\ge\eta_t^2$, and the sign of $\Delta_t$ favours $F$ if $\eta_t>0$.
+\end{lemma}
+\begin{proof}
+$\E[M^F_i\mid S^C]=M^C_i$, so $e_C-e_F=\sum_i\E(M_i^F-M_i^C)^2$. By Jensen's inequality $\eta\ge0$. And $\eta\le\E\max_i|M^F_i-M^C_i|\le(\sum_i\E(M^F_i-M^C_i)^2)^{1/2}$.
+\end{proof}
+
+\begin{remark}
+Without nesting, a smaller error does not mean better decisions. Let $Y_1=\frac12+U+U'$ and $Y_2=\frac12+U-U'$, where $U=\pm\frac14$ and $U'=\pm\frac18$ are independent and fair. An agent who sees $U$ has the smaller error, but an agent who sees $U'$ knows which arm is better.
+\end{remark}
+
+\section{One examination}
+A question is a triple $(P,i,c)$, with $P\in\{\D,\A\}$, an arm $i$ and $c\in[0,1]$. Given the outcome $(d,a,y)$ of the period, its score is
+\[ s_{\D,i,c}=\1\{d=i\}(c-y),\qquad s_{\A,i,c}=-\1\{d=a=i\}(c-y)-\1\{d\ne i\}.\]
+Scores lie in $[-1,1]$; $\D$ wants them large. Let $H_P(i,c)=\E(c-M^P_i)_+$.
+
+\begin{lemma}\label{exam}
+Fix a period, an order of moves and a question that both agents know before the period. The period is independent of everything before it, the question included. Condition on the past.
+\begin{enumerate}
+\item If $\D$ chooses $i$ exactly when $M_i^\D<c$ in question $(\D,i,c)$, and always chooses $i$ in question $(\A,i,c)$, then whatever $\A$ does, the expected score is at least $H_\D(i,c)$, respectively $-H_\A(i,c)$.
+\item If $\A$ names $i$ exactly when $M^\A_i<c$ in question $(\A,i,c)$, and always names arm $1$ in question $(\D,i,c)$, then whatever $\D$ does, the expected score is at most $-H_\A(i,c)$, respectively $H_\D(i,c)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(1) In $(\D,i,c)$ the score is $\1\{M_i^\D<c\}(c-Y_i)$, with mean $\E(c-M_i^\D)_+$. In $(\A,i,c)$ the score is $-\1\{a=i\}(c-Y_i)$. The choice of $\D$ is constant, so $a$ depends on $S^\A$ and on things independent of the period. Given these, the mean of $c-Y_i$ is $c-M_i^\A$, so the score has mean at least $-\E(c-M^\A_i)_+$.
+(2) In $(\A,i,c)$ the score is at most $-\1\{a=i\}(c-Y_i)$ at every outcome: if $d\neq i$ it is $-1$, and $c-Y_i\le1$. The rule of $\A$ makes the mean of this bound $-H_\A(i,c)$. In $(\D,i,c)$ the constant $a$ carries no information, so $d$ depends on $S^\D$ and on things independent of the period, and the mean of $\1\{d=i\}(c-Y_i)$ is at most $\E(c-M_i^\D)_+$.
+\end{proof}
+
+Since $\int_0^1(c-m)_+dc=\tfrac12(1-m)^2$ for $m\in[0,1]$ and $\E M_i^\D=\E M_i^\A$,
+\begin{equation}\label{identity}\sum_i\int_0^1\bigl(H_\D(i,c)-H_\A(i,c)\bigr)dc=\tfrac12\Delta .\end{equation}
+(The squared error as a mixture of threshold scores is well known, see \cite[Theorem~1b]{EGJK}.) Note that each function $c\mapsto H_P(i,c)$ is nondecreasing and has Lipschitz constant $1$.
+
+\begin{proposition}[announced questions, finite horizon; proved only on paper]\label{announced}
+Before each of $T$ periods draw $(P,i,c)$ uniformly, independently of everything, and announce it. Select $\D$ if the sum of the scores is positive. If $\Delta_t\ge\Delta>0$ for all $t$, the strategy of Lemma~\ref{exam} makes $\D$ selected with probability at least $1-\exp(-T\Delta^2/(32n^2))$ against every strategy of $\A$; the same holds with the roles exchanged. So $T\ge 32n^2\Delta^{-2}\log(1/\delta)$ periods suffice for error $\delta$.
+\end{proposition}
+\begin{proof}
+Given the past, the mean score is at least $\frac1{2n}\cdot\frac12\Delta_t\ge\Delta/(4n)$ by Lemma~\ref{exam} and \eqref{identity}. Scores lie in an interval of length $2$. Apply the Azuma--Hoeffding inequality.
+\end{proof}
+
+\section{A test without announcements}
+The question must now come out of the play itself, and neither agent may be able to spoil it.
+
+\subsection{Blocks}
+Fix $k\ge1$. There are $m=m_k=2nk$ questions $(P,i,c)$ with $c\in\{1/k,2/k,\dots,1\}$. Number them by $0,\dots,m-1$. For a question $x$ let $v_t(x)$ be the bound of Lemma~\ref{exam} in period $t$, that is, $H_\D(i,c)$ or $-H_\A(i,c)$, and let $\beta_t=\frac1m\sum_xv_t(x)$.
+
+\begin{lemma}\label{grid}
+$|\beta_t-\Delta_t/(4n)|\le1/(4k)$.
+\end{lemma}
+\begin{proof}
+A nondecreasing function on $[0,1]$ with Lipschitz constant $1$ has mean value on the grid $\{1/k,\dots,1\}$ at least its integral, and larger by at most $\frac1{2k}$. So the mean of $H_\D(i,c)-H_\A(i,c)$ over the grid differs from its integral by at most $\frac1{2k}$. Now $\beta_t$ is $\frac1{2n}$ times the sum of these $n$ means, and the integrals sum up to $\frac12\Delta_t$ by \eqref{identity}.
+\end{proof}
+
+We write numbers in binary through the choice of arms: arm $1$ stands for the digit $0$, and every other arm for the digit $1$. Let $g=g_k$ be the least number with $2^g\ge m$. A \emph{$k$-block} is a succession of $L_k=km+g+1$ periods.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item In the first $km$ periods $\D$ announces a number $b_x$ for every question $x$, in $k$ periods for each. The $k$ digits spell a number $z\in\{0,\dots,2^k-1\}$, and $b_x=-1+2z/2^k$.
+\item In the next $g$ periods the names given by $\A$ spell a number. Its residue $x$ modulo $m$ is the question that is asked.
+\item In the last period $\D$ and $\A$ are examined with the question $x$.
+\end{enumerate}
+The \emph{score} of the block is $Z=s_x(o)-b_x+\frac1m\sum_yb_y$, where $o$ is the outcome of the last period. So $|Z|\le3$. Both agents know the question before the examination.
+
+\begin{lemma}\label{block}
+Let a $k$-block start at a time that is determined by the earlier outcomes, let $t$ be its last period, and condition on the past.
+\begin{enumerate}
+\item[(a)] $\D$ has a rule for the block such that $\E Z\ge\beta_t-2^{1-k}$ for every strategy of $\A$.
+\item[(b)] $\A$ has a rule for the block such that $\E Z\le\beta_t$ for every strategy of $\D$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) $\D$ announces the largest possible $b_x$ with $b_x\le v_t(x)$, and uses Lemma~\ref{exam}(1) in the last period. Since $-1\le v_t(x)\le1$, we have $0\le v_t(x)-b_x\le2^{1-k}$. For every question $x$ that $\A$ chooses, the mean of $Z$ given everything before the last period is at least $v_t(x)-b_x+\frac1m\sum_yb_y\ge\frac1m\sum_yb_y\ge\beta_t-2^{1-k}$.
+
+(b) $\A$ chooses a question $x$ for which $v_t(x)-b_x$ is smallest, and uses Lemma~\ref{exam}(2) in the last period. The mean of $Z$ given everything before the last period is at most $v_t(x)-b_x+\frac1m\sum_yb_y\le\frac1m\sum_y(v_t(y)-b_y)+\frac1m\sum_yb_y=\beta_t$.
+\end{proof}
+
+\subsection{When blocks start}
+A \emph{run} is a maximal succession of consecutive periods in which $\D$ chooses arm $1$. A run is a \emph{record} if it is finite and longer than all earlier runs. A $k$-block starts right after the first choice other than arm $1$ that ends a record of length exactly $kL_k$. No other blocks are counted.
+
+\begin{lemma}\label{clock}
+There is at most one $k$-block for each $k$, the values of $k$ increase, and blocks do not overlap. Deleting the first outcome changes only finitely many blocks.
+\end{lemma}
+\begin{proof}
+Records have increasing lengths, and $kL_k$ increases with $k$. A record that ends after the start of a $k$-block and starts a further block has length more than $kL_k\ge L_k$. The run that started the $k$-block is over, so this record lies after the start of the $k$-block, and it ends after the $k$-block. Deleting the first outcome shortens or deletes the first run, if the first choice is arm $1$, and changes no other run. If the first run is infinite there are no blocks. If it has length $\ell$, all runs longer than $\ell$ are records after the deletion if and only if they were before. So only blocks with $kL_k\le\ell$ change.
+\end{proof}
+
+\begin{definition}[the test $\theta$] $\theta=\D$ if there are infinitely many blocks and $\liminf_J\frac1J\sum_{j\le J}Z^{(j)}>0$, where $Z^{(1)},Z^{(2)},\dots$ are the scores of the blocks in order. Otherwise $\theta=\A$.
+\end{definition}
+
+The test is a Borel function. By Lemma~\ref{clock} it is shift-invariant, since a $\liminf$ of averages of bounded numbers does not change if finitely many of them are changed, removed or added.
+
+\begin{proposition}\label{equil}
+If $\limsup_t\Delta_t>0$, then $\D$ has a strategy that is selected by $\theta$ with probability $1$ against every strategy of $\A$. If $\limsup_t\Delta_t\le0$, then $\A$ has a strategy that is selected by $\theta$ with probability $1$ against every strategy of $\D$. The strategies do not depend on the order of moves.
+\end{proposition}
+\begin{proof}
+In both cases the following is used. Let $\mathcal F_j$ be the past before the $j$-th block, and everything if there is no $j$-th block. In this case put $Z^{(j)}=0$. Blocks do not overlap, so $Z^{(j)}$ is determined by $\mathcal F_{j+1}$. The numbers $Z^{(j)}-\E[Z^{(j)}\mid\mathcal F_j]$ are bounded martingale differences, so their averages tend to $0$ almost surely.
+
+Let $0<\gamma<\limsup_t\Delta_t/(4n)$. For $k=1,2,\dots$ in turn, $\D$ chooses a period $t_k$ with $\Delta_{t_k}/(4n)>\gamma$, so late that the run of $kL_k$ periods, one period with arm $2$ and a $k$-block that ends in period $t_k$ fit in after the preceding block and one more period. $\D$ chooses the arms accordingly, plays the block as in Lemma~\ref{block}(a), and chooses arm $2$ in all periods between. Runs inside a $k$-block have length at most $L_k\le kL_k$, so the $k$-block occurs for every $k$, and there are no other blocks. By Lemmas~\ref{grid} and~\ref{block}(a) we have $\E[Z^{(k)}\mid\mathcal F_k]\ge\gamma-\frac1{4k}-2^{1-k}$. So the lower limit of the averages is at least $\gamma$, almost surely, and $\D$ is selected.
+
+Let $\limsup_t\Delta_t\le0$. $\A$ sees when a block starts. In blocks it plays as in Lemma~\ref{block}(b), and otherwise names arm $1$. If there are infinitely many blocks, their values of $k$ and their last periods tend to infinity, and $\E[Z^{(j)}\mid\mathcal F_j]\le\frac{\Delta_t}{4n}+\frac1{4k}$ for the $k$ and $t$ of the $j$-th block. So almost surely either there are finitely many blocks or $\limsup_J\frac1J\sum_{j\le J}Z^{(j)}\le0$. In both cases $\A$ is selected.
+\end{proof}
+
+This contains Theorem~\ref{main}. The strategies in the proof are deterministic: they use no private coins. A winning strategy, with any strategy of the other agent, is an equilibrium of the zero-sum game. In \cite[Section~5.1]{Bab} a test is called well-behaved if there is an equilibrium for every sequence of environments, also when nobody is better informed. The test $\theta$ has this property.
+
+\begin{remark}
+There is another test under which the winning strategies in the two cases of Theorem~\ref{main} require no knowledge of the environments beyond the agent's current posterior means. They also use the public history and private coins. In a block of this test $\D$ writes a random list of $N$ questions, $\A$ adds a number modulo $m$, chosen at random, to all of them, and then both are examined with these $N$ questions. Let $x_j$ be the questions on the list, let $t_j$ be the periods in which they are examined, and let $\bar\beta$ be the mean of the $\beta_{t_j}$. Write $B_h=\frac1N\sum_jv_{t_j}(x_j+h\bmod m)$ for the mean value after a shift by $h$. For every list the average of the $m$ numbers $B_h$ is $\bar\beta$. For independent uniform questions, $\E\max_h|B_h-\bar\beta|\le\bigl(\sum_h\E|B_h-\bar\beta|^2\bigr)^{1/2}\le\sqrt{m/N}$. One block is not enough, since $\D$ may write a bad list. So the blocks are started by runs as above, with $N/m\to\infty$ and a new random shift in each, and $\D$ is selected if there are infinitely many blocks and the averages of their mean scores have a positive lower limit. We do not use this test, and we leave out the details.
+\end{remark}
+
+\begin{corollary}
+Suppose the information is nested, the same agent $F$ is the better informed one in all periods, and there is $\eta>0$ such that $\E\max_iM^F_{i,t}\ge\E\max_iM^C_{i,t}+\eta$ in every period. Then under $\theta$ the agent $F$ has a strategy that wins with probability $1$. This holds for the three orders of moves.
+\end{corollary}
+
+\begin{proposition}[finite horizon, no announcements from outside]\label{finite}
+Let $\varepsilon>0$ be known, let $N\ge1$ and $0<\delta<1$. Put $k=\lceil4n/\varepsilon\rceil$ and $m=2nk$, and let $w$ and $g$ be the least numbers with $2^w\ge32n/\varepsilon$ and $2^g\ge m$. Play one block as above, but with $w$ digits for each number $b_x$, and with $N$ examinations in $N$ periods at the end, all with the same question $x$. This takes $T=mw+g+N$ periods. Select $\D$ if the average of the $N$ scores, minus $b_x$, plus $\frac1m\sum_yb_y$, is positive. If $\Delta_t\ge\varepsilon$ in all these periods, or $\Delta_t\le-\varepsilon$ in all these periods, then the agent with the smaller error has a strategy that is selected with probability at least $1-\exp(-N\varepsilon^2/(128n^2))$ against every strategy of the other. For error probability $\delta$, this needs $T=O\bigl(n^2\varepsilon^{-2}\log(1/\delta)+n^2\varepsilon^{-1}\log(n/\varepsilon)\bigr)$ periods.
+\end{proposition}
+\begin{proof}
+The agents play as in Lemma~\ref{block}, where $v_t(x)$ is replaced by its mean over the $N$ examinations, $\beta_t$ by its mean $\bar\beta$, and $2^{1-k}$ by $2^{1-w}\le\frac\varepsilon{16n}$. By Lemma~\ref{grid}, $|\bar\beta-\bar\Delta/(4n)|\le\frac\varepsilon{16n}$, where $\bar\Delta$ is the mean of $\Delta_t$. Before the examinations, the numbers $b_y$ and the question are fixed and known to both agents. In the first case the mean scores of the examinations, given what comes before each of them, add up to numbers for which the quantity that is compared with $0$ is at least $\frac\varepsilon{4n}-\frac\varepsilon{16n}-\frac\varepsilon{16n}=\frac\varepsilon{8n}$. In the second case it is at most $-\frac{3\varepsilon}{16n}$. The scores lie in an interval of length $2$, so the Azuma--Hoeffding inequality gives the error bound $\exp(-N(\varepsilon/8n)^2/2)$. Finally $\varepsilon\le n/4$ if the hypothesis can hold, so $m=O(n^2/\varepsilon)$, $w=O(\log(n/\varepsilon))$, and $g\le m$.
+\end{proof}
+
+For fixed $n$ and $\delta$ and small $\varepsilon$, this is a constant factor more than the number of periods in Proposition~\ref{announced}, where the questions are drawn and announced from outside.
+
+\section{Good decisions at the same time}
+\begin{proof}[Proof of Theorem~\ref{welfare}]
+Put $e=1$ if $\limsup_t\Delta_t>0$ and $e=0$ otherwise. By Proposition~\ref{equil}, $\D$ has a winning strategy if $e=1$, and $\A$ if $e=0$. They cannot both have one. Let $V=(1-\lambda)e+\lambda\bar v$. When $\D$ chooses the arm with the largest $M^\D_{i,t}$, it uses only its own signal, and the first such arm if there are several.
+
+\emph{$\D$ can secure $\pi_\lambda\ge V$ almost surely, after every history.} If $e=0$, it chooses the arm with the largest $M^\D_{i,t}$ in every period. Then the mean of $Y_{d_t,t}$ given the past is $u_t$, and $W=\bar v$ almost surely. If $e=1$, it plays the winning strategy of Proposition~\ref{equil}, with the following changes. It ignores a block that has begun before. It chooses arm $2$ once, and starts with a $k$ so large that $kL_k$ exceeds the number of periods so far. In the time between a $k$-block and the run before the next block, the first, the last and every $(k+1)$-st choice is arm $2$, and the others are the arm with the largest $M^\D_{i,t}$. For the first prescribed $k$, the choice is arm $2$ in the whole time before its run. So the runs in the time after a $k$-block have length at most $k$, and those inside a $k$-block have length at most $L_k\le kL_k$. The choices of arm $2$ at both ends keep them apart from the prescribed runs. Hence no further blocks arise, apart from finitely many at the beginning, and $\theta=\D$ almost surely.
+
+Let $C_k=kL_k+1+L_k$ be the number of periods of a run, the choice after it and the block. The period $t_{k+1}$ is chosen so late that the run before the $(k+1)$-block starts after at least $k(t_k+C_{k+1})$ periods. Let $T$ lie between the start of this run and the start of the next one. The periods up to $t_k$ and the $C_{k+1}$ periods from the start of the run to $t_{k+1}$ are together at most $T/k$. The other prescribed choices of arm $2$ up to $T$ lie in the times after the $k$-block and after the $(k+1)$-block, and there are at most $T/(k+1)+4$ of them. So at most $T/k+T/(k+1)+4$ of the first $T$ periods have a prescribed choice, a share that tends to $0$. In all other periods $\D$ takes the arm with the largest $M^\D_{i,t}$, and the mean of $Y_{d_t,t}$ given the past is $u_t$, so $W=\bar v$ almost surely by the strong law for bounded martingale differences.
+
+\emph{$\A$ can secure $\pi_\lambda\le V$ almost surely, after every history.} If $\A$ chooses $a_t$ from the past and fresh coins only, without use of $S^\A_t$ and $d_t$, then the mean of $Y_{d_t,t}$ given the past is at most $u_t$. If $e=1$, $\A$ always names arm $1$, and $W\le\bar v$ almost surely. If $e=0$, it plays the winning strategy of Proposition~\ref{equil}, except in blocks that began before. Then $a_t$ depends on $S^\A_t$ only in the last period of a block. The $k$-block comes right after a run of length $kL_k$, and these runs are disjoint. So for each $l$, at most $l+T/l$ of the first $T$ periods are last periods of blocks, on every outcome sequence. They have density $0$. In all other periods, apart from finitely many, the mean of $Y_{d_t,t}$ given the past is at most $u_t$. Hence $W\le\bar v$ almost surely.
+
+So $V$ is the value, also after every history, and equilibria exist. Consider an equilibrium. Let $H$ be an event that is determined by the outcomes up to some time $t$. The integral $\int_H(\pi_\lambda-V)\,d\P$ is at least $0$, since otherwise $\D$ could gain by switching on $H$, after time $t$, to the strategy that secures $V$. It is at most $0$, since otherwise $\A$ could gain in the same way. So it is $0$ for all these events. They form a $\pi$-system that generates the $\sigma$-algebra of the outcome sequence, and $\pi_\lambda$ is a function of this sequence. So $\pi_\lambda=V$ almost surely. If $e=1$ and $\theta=\A$, this says $\lambda W=(1-\lambda)+\lambda\bar v$, which is impossible since $W\le1$ and $1-\lambda>\lambda$. If $e=0$ and $\theta=\D$, it says $\lambda W=\lambda\bar v-(1-\lambda)<0$, which is impossible. So $\theta$ is right and $W=\bar v$, almost surely. Finally, the probability of selecting $\D$ is at least $1-\lambda$ if $e=1$ and at most $\lambda$ if $e=0$, and $e=1$ if $\Delta_t\ge\varepsilon$ for all $t$, and $e=0$ if $\Delta_t\le-\varepsilon$ for all $t$.
+\end{proof}
+
+\begin{remark}
+Identification with probability $1$ is not compatible with good decisions in every equilibrium. If in some equilibrium $\D$ is selected with probability $0$, then the strategy of $\A$ in it forms an equilibrium with every strategy of $\D$, also with one that always makes the worst choice. For example, in rescaled payoffs, let $\D$ know nothing, let $\A$ see the payoff of arm $1$, which is $0$ or $1$ with probability $\frac12$ each, and let all other arms pay $\frac14$. Then $\D$ may always choose arm $2$, and $W=\frac14<\bar v=\frac12$. For $\theta$ alone there is an equilibrium with $W=\bar v$, by the proof above. In it $\D$ makes the best choice in a set of periods of density one, and perhaps not in every period.
+\end{remark}
+
+\section{Tests that see only frequencies}
+We keep the notation of the introduction.
+
+\begin{proof}[Proof of Theorem~\ref{convex}]
+Write payoffs as $y\in\{0,1\}$. For $p\in[0,1]$ let $R_{i,a}(p)$ be the law on $O$ of $(i,a,y)$ with $\P(y=1)=p$. Suppose the test respects $\mathcal W$ and identifies.
+
+\emph{Step 1.} Let $f:[n]\to[n]$ be any function if $\D$ moves first, and a constant function if $\A$ moves first. Let $p\in(0,1)^n$. We claim that $\mathcal W$ contains a convex combination of $R_{1,f(1)}(p_1),\dots,R_{n,f(n)}(p_n)$.
+
+Let $\A$ always answer $a=f(d)$. All accumulation points then lie in the set $F$ of laws on the outcomes $(i,f(i),y)$. For $q\in F$ let $q_i$ be the mass of the outcomes with arm $i$, and $q_{i1}$ the mass of $(i,f(i),1)$. For $Z\subset[n]$ let $\mathcal W_Z=\{q\in\mathcal W\cap F:q_i=0\text{ for }i\notin Z\}$. The claim says that some $q\in\mathcal W_{[n]}$ has $q_{i1}=p_iq_i$ for all $i$. Suppose not. Put $Z_0=[n]$. Given $Z_m$ with $\mathcal W_{Z_m}\ne\emptyset$, the convex set $\{(q_{i1}-p_iq_i)_{i\in Z_m}:q\in\mathcal W_{Z_m}\}\subset\mathbb R^{Z_m}$ does not contain $0$. So there is $\alpha^m\in\mathbb R^{Z_m}\setminus\{0\}$ with $\sum_{i\in Z_m}\alpha_i^m(q_{i1}-p_iq_i)\ge0$ on $\mathcal W_{Z_m}$. Let $Z_{m+1}=\{i\in Z_m:\alpha^m_i=0\}$, and for $i\in Z_m\setminus Z_{m+1}$ choose $p_i'\in(0,1)$ with $\alpha_i^m(p_i'-p_i)<0$. Stop at the first $m$ with $Z_{m+1}=\emptyset$ or $\mathcal W_{Z_{m+1}}=\emptyset$. (If already $\mathcal W_{Z_0}=\emptyset$, then $\D$ cannot win against this $\A$, which contradicts identification.)
+
+\emph{If $Z_{m+1}\ne\emptyset$:} let the arms be independent, with $\P(y_i=1)=p_i'$ for $i\notin Z_{m+1}$, and $\frac12$ for $i\in Z_{m+1}$. $\A$ knows nothing. $\D$ knows the payoff of one arm of $Z_{m+1}$, and nothing else. This is strictly useful, since the other arms have means in $(0,1)$. So $\D$ wins with positive probability against $f$. By the strong law for bounded martingale differences, almost surely every accumulation point satisfies $q_{i1}=p_i'q_i$ for $i\notin Z_{m+1}$. We fix a play in which both happen. Then some accumulation point $q$ lies in $\mathcal W$. If $q\in\mathcal W_{Z_h}$ with $h\le m$, then $0\le\sum_{i\in Z_h\setminus Z_{h+1}}\alpha_i^h(p_i'-p_i)q_i$ with negative coefficients, so $q\in\mathcal W_{Z_{h+1}}$. By induction $q\in\mathcal W_{Z_{m+1}}=\emptyset$, a contradiction.
+
+\emph{If $Z_{m+1}=\emptyset$:} let the arms be independent with $\P(y_i=1)=p_i'$ for all $i$. Fix $j\in Z_m$. With probability $\zeta$, independently in each period, $\D$ learns the payoff of arm $j$; otherwise $\D$ learns nothing, and $\A$ never learns anything. This is strictly useful for $\D$. As before some accumulation point lies in $\mathcal W$, and then in $\mathcal W_{Z_m}$. Almost surely it satisfies $q_{i1}=p_i'q_i$ for $i\ne j$ and $|q_{j1}-p_j'q_j|\le\zeta$. So $0\le\sum_{i\in Z_m}\alpha_i^m(p_i'-p_i)q_i+|\alpha_j^m|\zeta\le-\min_{i\in Z_m}|\alpha_i^m(p_i'-p_i)|+|\alpha^m_j|\zeta$, because $\sum_{i\in Z_m}q_i=1$. This is false for small $\zeta$.
+
+\emph{Step 2.} Fix $0<\kappa<\frac12$. For each of the finitely many $f$ of Step 1 and each $p\in\{\frac12-\kappa,\frac12+\kappa\}^n$ take one element of $\mathcal W$ as in Step 1. Let $C$ be the convex hull of these finitely many points. It is compact and $C\subset\mathcal W$.
+
+\emph{Step 3.} Consider independent arms with mean $\frac12$. $\D$ knows nothing. $\A$ knows whether the mean of arm $1$, given its signal, is $\frac12-\kappa$ or $\frac12+\kappa$, each with probability $\frac12$, and nothing else. This is strictly useful for $\A$. We show that $\D$ can make the distance of the empirical frequencies to $C$ tend to $0$. By Blackwell's approachability theorem it is enough that for every $g\in\mathbb R^O$ there is a choice of $\D$ for which the mean of $g(o)$, whatever $\A$ does, is at most $h(g)=\max_{q\in C}g\cdot q$.
+
+\emph{$\D$ first.} For each $i$ let $f(i)$ and $p_i\in\{\frac12\pm\kappa\}$ maximise $g\cdot R_{i,a}(p_i)$ over $a$ and over $p_i$. The point of $C$ that belongs to $(f,p)$ is a convex combination of the $R_{i,f(i)}(p_i)$, so some $i$ has $g\cdot R_{i,f(i)}(p_i)\le h(g)$. If $\D$ chooses this $i$, the law of the outcome is an average of laws $R_{i,a}(p)$ with $p\in[\frac12-\kappa,\frac12+\kappa]$, and $g\cdot R_{i,a}(p)$ is affine in $p$. So the mean of $g(o)$ is at most $h(g)$.
+\emph{$\A$ first.} $\D$ sees $a$. For each $i$ let $p_i$ maximise $g\cdot R_{i,a}(p_i)$, and use the point of $C$ that belongs to the constant function $a$ and to $p$. Again some $i$ has $g\cdot R_{i,a}(p_i)\le h(g)$. Given the past and $a$, the mean of each arm lies in $[\frac12-\kappa,\frac12+\kappa]$. So this choice of $i$ works.
+
+So by the theorem $\D$ has a strategy for which almost surely $L\subset C\subset\mathcal W$, and $\D$ is selected with probability $1$ although $\A$ is better informed. This contradicts identification, also in the weaker form.
+\end{proof}
+
+
+\begin{proof}[Proof of Theorem~\ref{freq}(a)]
+Let $r_1,r_2,\dots$ be the rationals in $(0,1)$ and $f(x)=\sum_k2^{-k}\1\{x\ge r_k\}$. So $f:[0,1]\to[0,1]$ is strictly increasing, and $f(r-)<f(r)$ for every rational $r\in(0,1)$, where $f(r-)$ is the limit from the left. Let $A=\1\{a=1\}$. For $q\in\mathcal P(O)$ and an arm $i$ with $q(d=i)>0$ let $x_i,y_i,z_i$ be the means under $q$, given $d=i$, of the payoff, of $A$ and of their product. Let $\mathcal W$ be the set of all $q$ for which some arm $i$ with $q(d=i)>0$ satisfies neither $z_i>x_iy_i$ nor $(z_i=x_iy_i$ and $y_i=f(x_i))$. This is a Borel set.
+
+\emph{$\A$ better informed.} When $\D$ has chosen $i$, $\A$ names arm $1$ with probability $f(M_i^\A)$, and otherwise arm $2$. The choice of $\D$ depends on $S^\D$, which $S^\A$ determines, and on things independent of the period. So given $\D$'s choice, $S^\A$ and the past, the means of $Y_i$, $A$, $AY_i$ are $m,f(m),mf(m)$ with $m=M_i^\A$. Write $m_t$ for $M_{i,t}^\A$. By the strong law for bounded martingale differences, the averages over $t\le T$ of $\1\{d_t=i\}$ times the differences of $(Y_{i,t},A_t,A_tY_{i,t})$ and $(m_t,f(m_t),m_tf(m_t))$ tend to $0$ almost surely. The environment is always the same, so $m_t$ lies in a fixed finite set, however $\D$ plays. Let $q\in L$ with $q(d=i)>0$. Along a suitable sequence of $T$ the frequencies converge to $q$, and the shares of the values of $m_t$ in the periods with $d_t=i$ converge as well. So $(x_i,y_i,z_i)$ is the mean of $(M,f(M),Mf(M))$ for some random $M$ in this finite set. Continuity of $f$ is not needed. So $z_i-x_iy_i$ is the covariance of $M$ and $f(M)$. It is positive unless $M$ is constant, and then $y_i=f(x_i)$. Hence $L\cap\mathcal W=\emptyset$.
+
+\emph{$\D$ better informed.} If every $M^\D_i$ were a function of $S^\A$, then $M^\A_i=M^\D_i$ for all $i$, and $\D$ would not be strictly better informed. So there are an arm $i$ and two signals of $\D$, with probabilities $\pi_-,\pi_+>0$ and posterior means $\alpha<\beta$ of arm $i$, that determine the same signal $\sigma$ of $\A$. Choose a rational $r\in(\alpha,\beta)$, a number $c$ with $f(r-)<c<f(r)$, and $b>0$ with $\alpha<r-b$ and $r+b<\beta$. Put $h(y)=r+b(c-y)$ for $y\in[0,1]$. Then
+\begin{equation}\label{nofix}y\ne f(h(y))\qquad\text{for all }y\in[0,1].\end{equation}
+Indeed, if $y\le c$ then $h(y)\ge r$ and $f(h(y))\ge f(r)>c\ge y$. If $y>c$ then $h(y)<r$ and $f(h(y))\le f(r-)<c<y$.
+
+Let $0<\delta\le\min(\pi_-,\pi_+)$. Let $y$ be the share of arm $1$ among the names given by $\A$ in the earlier periods with $d=i$ (and $y=0$ if there are none), and put $h=h(y)$. At the first of the two signals $\D$ chooses $i$ with probability $\frac{\delta}{\pi_-}\frac{\beta-h}{\beta-\alpha}$, at the second with probability $\frac{\delta}{\pi_+}\frac{h-\alpha}{\beta-\alpha}$, and in all other cases $\D$ chooses a fixed other arm. So given the past $\D$ chooses $i$ with probability $\delta$, and given this the mean of $Y_i$ is $h$. Given the past and $d=i$, $\A$ has the signal $\sigma$ at both signals of $\D$, so the action of $\A$ has the same law at both. This law may depend on the past, also through $h$. Hence given the past
+\begin{equation}\label{noleak}\E\bigl[\1\{d=i\}(Y_i-h)\bigr]=\E\bigl[\1\{d=i\}A(Y_i-h)\bigr]=0.\end{equation}
+
+Number the periods with $d=i$ by $j=1,2,\dots$, let $A_j$ be the value of $A$ in the $j$-th of them, and let $y_j=\frac1j\sum_{l\le j}A_l$ and $y_0=0$. Let $\bar y_N$ and $v_N$ be the averages of $y_{j-1}$ and $y_{j-1}^2$ over $j\le N$. Let $x_N$ and $z_N$ be the averages of $Y_i$ and $AY_i$ over the first $N$ of these periods. The share of periods with $d=i$ tends to $\delta$ almost surely, so the $N$-th of them is at a time of order $N$. By \eqref{noleak} and the strong law, almost surely
+\[x_N=h(0)-b\bar y_N+o(1),\qquad z_N=h(0)y_N-\frac bN\sum_{j\le N}y_{j-1}A_j+o(1).\]
+From $y_j=y_{j-1}+\frac1j(A_j-y_{j-1})$ we get
+\[jy_j^2-(j-1)y_{j-1}^2=2y_{j-1}A_j-y_{j-1}^2+\tfrac1j(A_j-y_{j-1})^2 .\]
+Summation over $j\le N$ gives $\frac1N\sum_{j\le N}y_{j-1}A_j=\frac12(y_N^2+v_N)+o(1)$, and therefore
+\begin{equation}\label{cov}z_N-x_Ny_N=-\frac b2\Bigl((y_N-\bar y_N)^2+(v_N-\bar y_N^2)\Bigr)+o(1).\end{equation}
+Both terms in the bracket are nonnegative. Let $q\in L$. Then $q(d=i)=\delta>0$, and $(x_i,y_i,z_i)$ is a limit of $(x_N,y_N,z_N)$ along a sequence of numbers $N$. By \eqref{cov}, $z_i\le x_iy_i$. If $z_i=x_iy_i$, then $y_N-\bar y_N\to0$ along this sequence, so $x_i=h(0)-by_i=h(y_i)$, and $y_i\ne f(x_i)$ by \eqref{nofix}. In both cases $q\in\mathcal W$. So $L\subset\mathcal W$ almost surely.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{freq}(b)]
+Let $(i_k,c_k)$, $k=1,2,\dots$, be a sequence that contains every pair of an arm and a rational in $(0,1)$ infinitely often. For each arm $i$ fix another arm $i'$. Let $\beta_k$ be the probability vector on the arms with mass $\delta_k=2^{-k-1}$ at $i_k$ and $1-\delta_k$ at $i_k'$. For $k<l$ the coordinates of $\beta_k$ and $\beta_l$ at $i_k$ differ by at least $\delta_k/2$. So the sets $U_k$ of vectors at distance less than $\delta_k/4$ from $\beta_k$, in the maximum norm, are disjoint. Let $A=\1\{a=1\}$ and
+\[g_k(o)=\1\{d=i_k\}(2A-1)(y-c_k)\qquad\text{for }o=(d,a,y),\]
+and write $g_k(q)$ for its mean under $q\in\mathcal P(O)$. The test selects $\D$ if there is a $k$ such that all $q\in L$ have arm frequencies $\beta_k$ and $g_k(q)<0$. This depends only on $L$. It says that for some $k$ the arm frequencies converge to $\beta_k$ and the upper limit of the averages of $g_k$ is negative. So the test is Borel.
+
+\emph{$\D$ better informed.} Choose $i$, $\sigma$, $\pi_\pm$ and $\alpha<\beta$ as in the proof of (a), a rational $c\in(\alpha,\beta)$, and $k$ with $(i_k,c_k)=(i,c)$ and $\delta_k\le\min(\pi_-,\pi_+)$. If $\A$ names arm $1$, $\D$ chooses $i$ with probability $\delta_k/\pi_-$ at the first signal. If $\A$ names another arm, $\D$ chooses $i$ with probability $\delta_k/\pi_+$ at the second signal. In all other cases $\D$ chooses $i'$. The action of $\A$ depends on $\sigma$ and on things independent of the period, so at both signals it has the same law. Hence given the past $\D$ chooses $i$ with probability $\delta_k$, and the mean of $g_k$ is at most $-\delta_k\min(c-\alpha,\beta-c)<0$. By the strong law $\D$ is selected almost surely.
+
+\emph{$\A$ better informed.} If the arm frequencies up to the previous period lie in $U_k$, $\A$ names arm $1$ if $M^\A_{i_k}\ge c_k$, and arm $2$ otherwise. In all other periods it names arm $1$. The choice of $\D$ depends on $S^\D$, which $S^\A$ determines, on $a$, and on things independent of the period. So in the periods of the first kind the mean of $g_k$ given the past is nonnegative. For each $k$ let $T_k(t)$ be the set of these periods up to $t$. By the strong law, almost surely $\liminf_t\frac1t\sum_{s\in T_k(t)}g_k(o_s)\ge0$ for all $k$. If all $q\in L$ have arm frequencies $\beta_k$, then the arm frequencies converge to $\beta_k$, so all but finitely many periods are of this kind, and $g_k(q)\ge0$ for all $q\in L$. So $\A$ is selected almost surely.
+\end{proof}
+
+\section{The formal proof}\label{sec:lean}
+Theorems~\ref{main} and~\ref{welfare}, Lemma~\ref{nested}, Propositions~\ref{equil} and~\ref{finite} and the corollary on nested information are formalized in Lean~4 with Mathlib. The file \lean{BetterInformedChallenge.lean} contains the definitions and these statements only:
+\begin{itemize}
+\item \lean{exists_test_identifies_smaller_error}: Theorem~\ref{main} and Proposition~\ref{equil}. There is a measurable and shift-invariant set of outcome sequences, the same for all signal spaces and all environments, such that the winner is as stated.
+\item \lean{error_add_sq_le_of_determines} and \lean{identifies_better_informed}: Lemma~\ref{nested} and the corollary, the latter for every test that has the properties of $\theta$ in Theorem~\ref{main} and Proposition~\ref{equil}.
+\item \lean{exists_finite_test}: Proposition~\ref{finite}, with $T=mw+g+N$ and the error probability stated there. The order of growth of $T$ is not part of it.
+\item \lean{exists_test_with_good_equilibria}: Theorem~\ref{welfare} up to its last sentence, which follows at once.
+\end{itemize}
+Proposition~\ref{announced}, the remarks and Theorems~\ref{convex} and~\ref{freq} are not formalized. The formal statements assume nothing beyond the hypotheses given here, and the proofs use only the standard axioms of Lean.
+
+The formal statements are more general in one point: the signals may lie in any measurable spaces, and the payoffs may take any values in $[1,K]$. The payoffs are not rescaled there, so the errors are $(K-1)^2$ times ours, and differences of payoffs $K-1$ times ours. The two actions are elements of $\{0,\dots,n-1\}$, periods are numbered from $0$, and each agent has one coin per period, uniform on $[0,1]$. A shift-invariant test exists by the first statement, but its formula appears only in the proof.
+
+The formal proof differs from this paper in some details. A block is announced by the first occurrence of $kL_k$ consecutive choices of the first arm, if another arm follows at once. This is the same as our condition with records. The test asks that the number $E_T$ of examinations before $T$ tends to infinity and that for some integer $q\ge0$ the sum of the scores of their blocks is at least $E_T/(q+1)$ for all large $T$. This is the same as a positive lower limit. In both theorems $\D$ uses the strategy that is described here for Theorem~\ref{welfare}, with other constants. The strong law and the Azuma--Hoeffding inequality are replaced by one exponential bound for scores that are earned at random times, which is proved by integrating out one period after the other. And in the test of Theorem~\ref{main} the number of examinations among the first $T$ periods is bounded by $\sqrt{2T}$.
+
+\begin{thebibliography}{99}
+\bibitem{ANW} N.~I.~Al-Najjar and J.~Weinstein, \emph{Comparative testing of experts}, Econometrica~76 (2008), 541--559.
+\bibitem{Bab} Y.~Babichenko, \emph{Testing decision makers without counterfactuals}, preprint, 2026; arXiv:2606.02095v1.
+\bibitem{Bl} D.~Blackwell, \emph{An analog of the minimax theorem for vector payoffs}, Pacific J.~Math.~6 (1956), 1--8.
+\bibitem{EGJK} W.~Ehm, T.~Gneiting, A.~Jordan and F.~Kr\"uger, \emph{Of quantiles and expectiles: consistent scoring functions, Choquet representations and forecast rankings}, J.~R.~Stat.\ Soc.\ Ser.~B~78 (2016), 505--562; arXiv:1503.08195.
+\bibitem{FS} Y.~Feinberg and C.~Stewart, \emph{Testing multiple forecasters}, Econometrica~76 (2008), 561--582.
+\bibitem{KS1} I.~Kavaler and R.~Smorodinsky, \emph{On comparison of experts}, Games Econom.\ Behav.~118 (2019), 94--109; arXiv:1710.09461.
+\bibitem{KS2} I.~Kavaler and R.~Smorodinsky, \emph{A cardinal comparison of experts}, preprint, 2019; arXiv:1908.10649.
+\bibitem{SSS} E.~Solan, O.~N.~Solan and R.~Solan, \emph{Jointly controlled lotteries with biased coins}, Games Econom.\ Behav.~119 (2020), 383--391; arXiv:1803.00802.
+\end{thebibliography}
+
+\end{document}

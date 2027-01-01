@@ -1,0 +1,16 @@
+{
+  "challenge_module": "BetterInformedChallenge",
+  "solution_module": "BetterInformed",
+  "theorem_names": [
+    "BetterInformed.exists_test_identifies_smaller_error",
+    "BetterInformed.error_add_sq_le_of_determines",
+    "BetterInformed.IdentifiesSmallerError.identifies_better_informed",
+    "BetterInformed.exists_finite_test",
+    "BetterInformed.exists_test_with_good_equilibria"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

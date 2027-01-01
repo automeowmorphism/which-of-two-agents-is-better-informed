@@ -1,0 +1,13 @@
+name = "agents"
+defaultTargets = ["BetterInformed"]
+
+[[require]]
+name = "TauCeti"
+git = "https://github.com/TauCetiProject/TauCeti"
+rev = "v4.37.0"
+
+[[lean_lib]]
+name = "BetterInformed"
+
+[[lean_lib]]
+name = "BetterInformedChallenge"
